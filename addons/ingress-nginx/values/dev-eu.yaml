@@ -1,0 +1,9 @@
+# dev-eu overlay for ingress-nginx — minimal footprint.
+controller:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+  autoscaling:
+    enabled: false

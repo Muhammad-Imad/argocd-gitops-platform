@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - deployment.yaml
+  - service.yaml
+  - ingress.yaml
+  - externalsecret.yaml
+
+# These identity labels belong in the selector (base-level, stable).
+labels:
+  - pairs:
+      app: sample-api
+      app.kubernetes.io/name: sample-api
+      app.kubernetes.io/managed-by: kustomize
+    includeSelectors: true
+
+images:
+  - name: ghcr.io/acme/sample-api
+    newTag: "1.0.0"

@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sample-api
+
+resources:
+  - ../../base
+
+# env label is metadata-only — must NOT enter the immutable pod selector.
+labels:
+  - pairs:
+      env: dev
+    includeSelectors: false
+
+images:
+  - name: ghcr.io/acme/sample-api
+    newTag: dev-latest
+
+replicas:
+  - name: sample-api
+    count: 1
+
+patches:
+  # Point the ingress at the dev hostname.
+  - target:
+      kind: Ingress
+      name: sample-api
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: sample-api.dev-eu.example.com
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: sample-api.dev-eu.example.com
+      - op: replace
+        path: /metadata/annotations/cert-manager.io~1cluster-issuer
+        value: letsencrypt-staging

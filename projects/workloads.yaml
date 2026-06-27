@@ -1,0 +1,50 @@
+# AppProject for application workloads (e.g. sample-api).
+# Deliberately narrower than the platform project: workloads may only deploy
+# namespaced resources into their own namespaces and may not touch cluster scope.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Application workloads delivered via Helm and Kustomize.
+  sourceRepos:
+    - https://github.com/Muhammad-Imad/argocd-gitops-platform.git
+  destinations:
+    - server: https://dev-eu.example.com
+      namespace: sample-api
+    - server: https://stg-eu.example.com
+      namespace: sample-api
+    - server: https://prod-eu.example.com
+      namespace: sample-api
+  # Workloads must not create cluster-scoped objects.
+  clusterResourceBlacklist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: ConfigMap
+    - group: ""
+      kind: Service
+    - group: ""
+      kind: ServiceAccount
+    - group: apps
+      kind: Deployment
+    - group: autoscaling
+      kind: HorizontalPodAutoscaler
+    - group: networking.k8s.io
+      kind: Ingress
+    - group: external-secrets.io
+      kind: ExternalSecret
+  orphanedResources:
+    warn: true
+  roles:
+    - name: developer
+      description: Developers can sync workload apps but not change project config.
+      policies:
+        - p, proj:workloads:developer, applications, get, workloads/*, allow
+        - p, proj:workloads:developer, applications, sync, workloads/*, allow
+      groups:
+        - acme:developers

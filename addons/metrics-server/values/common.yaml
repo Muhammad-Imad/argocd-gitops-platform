@@ -1,0 +1,15 @@
+# Common defaults for metrics-server across all clusters.
+replicas: 2
+args:
+  - --kubelet-preferred-address-types=InternalIP
+  - --kubelet-use-node-status-port
+  - --metric-resolution=15s
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

@@ -1,0 +1,29 @@
+# prod-eu overlay for kube-prometheus-stack — long retention, HA, remote-write.
+alertmanager:
+  alertmanagerSpec:
+    replicas: 3
+prometheus:
+  prometheusSpec:
+    replicas: 2
+    retention: 30d
+    resources:
+      requests:
+        cpu: 500m
+        memory: 2Gi
+      limits:
+        memory: 8Gi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 100Gi
+grafana:
+  replicas: 2
+  ingress:
+    hosts:
+      - grafana.prod-eu.example.com
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.prod-eu.example.com

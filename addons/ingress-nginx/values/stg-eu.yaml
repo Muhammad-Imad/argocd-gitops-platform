@@ -1,0 +1,8 @@
+# stg-eu overlay for ingress-nginx — mirrors prod topology at lower scale.
+controller:
+  replicaCount: 2
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    targetCPUUtilizationPercentage: 70

@@ -1,0 +1,44 @@
+# The root "app-of-apps" Application.
+#
+# This is the ONE Application you apply by hand after Argo CD is installed:
+#   kubectl apply -f bootstrap/root-app-of-apps.yaml
+#
+# It points Argo CD at apps/ which contains a child Application per platform
+# concern. From here on, everything is declarative and self-healing — adding a
+# new platform component is a pull request against apps/.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  # The finalizer ensures child resources are cascaded-deleted with the app.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+  annotations:
+    # Sync wave -10 so the root reconciles before everything it manages.
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  project: platform
+  source:
+    repoURL: https://github.com/Muhammad-Imad/argocd-gitops-platform.git
+    targetRevision: main
+    path: apps
+    directory:
+      recurse: true
+      include: "*.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ApplyOutOfSyncOnly=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m

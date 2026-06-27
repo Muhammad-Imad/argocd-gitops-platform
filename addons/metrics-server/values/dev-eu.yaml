@@ -1,0 +1,4 @@
+# dev-eu overlay for metrics-server — single replica.
+replicas: 1
+podDisruptionBudget:
+  enabled: false

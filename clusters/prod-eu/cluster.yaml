@@ -1,0 +1,26 @@
+# Argo CD cluster registration for prod-eu.
+#
+# PLACEHOLDER ONLY — contains no real credentials. See clusters/README.md.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: prod-eu
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: cluster
+    env: prod
+    region: eu-west-1
+    addons: enabled
+    workloads: enabled
+type: Opaque
+stringData:
+  name: prod-eu
+  server: https://prod-eu.example.com
+  config: |
+    {
+      "bearerToken": "PLACEHOLDER_DO_NOT_COMMIT_REAL_TOKEN",
+      "tlsClientConfig": {
+        "insecure": false,
+        "caData": "PLACEHOLDER_BASE64_CA"
+      }
+    }

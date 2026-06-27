@@ -1,0 +1,10 @@
+# dev-eu overlay for external-secrets.
+replicaCount: 1
+webhook:
+  replicaCount: 1
+certController:
+  replicaCount: 1
+serviceAccount:
+  annotations:
+    # IRSA role granting read access to the dev secrets path only (placeholder ARN).
+    eks.amazonaws.com/role-arn: arn:aws:iam::000000000000:role/dev-eu-external-secrets

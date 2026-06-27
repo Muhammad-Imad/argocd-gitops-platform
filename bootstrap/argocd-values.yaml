@@ -1,0 +1,101 @@
+# Helm values for the Argo CD install (chart: argo/argo-cd).
+# Install with:
+#   helm repo add argo https://argoproj.github.io/argo-helm
+#   helm upgrade --install argocd argo/argo-cd \
+#     --namespace argocd --create-namespace \
+#     --version 7.7.x \
+#     -f bootstrap/argocd-values.yaml
+#
+# This pins Argo CD to a production-style HA configuration. No secrets live here;
+# the admin password is rotated out-of-band and SSO is wired via External Secrets.
+
+global:
+  domain: argocd.example.com
+
+# High availability: run multiple replicas of the stateless components and
+# enable the Redis HA subchart.
+redis-ha:
+  enabled: true
+
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+repoServer:
+  replicas: 2
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+applicationSet:
+  replicas: 2
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+server:
+  replicas: 2
+  # TLS is terminated at ingress-nginx; Argo CD runs in insecure mode behind it.
+  extraArgs:
+    - --insecure
+  ingress:
+    enabled: true
+    ingressClassName: nginx
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt-prod
+      nginx.ingress.kubernetes.io/backend-protocol: HTTP
+    hostname: argocd.example.com
+    tls: true
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+
+dex:
+  enabled: true
+
+notifications:
+  enabled: true
+
+configs:
+  params:
+    # Required so multiple application controllers shard reconciliation correctly.
+    controller.sharding.algorithm: round-robin
+    server.insecure: true
+  cm:
+    # Resource exclusions reduce reconciliation noise from high-churn objects.
+    resource.exclusions: |
+      - apiGroups:
+          - cilium.io
+        kinds:
+          - CiliumIdentity
+        clusters:
+          - "*"
+    # Kustomize/Helm build options enabled for the repos in this platform.
+    kustomize.buildOptions: --enable-helm
+    application.resourceTrackingMethod: annotation
+    timeout.reconciliation: 180s
+  rbac:
+    # Map SSO groups to Argo CD roles. Group claims arrive via Dex/OIDC.
+    policy.default: role:readonly
+    policy.csv: |
+      g, acme:platform-admins, role:admin
+      g, acme:platform-readonly, role:readonly
+    scopes: "[groups]"

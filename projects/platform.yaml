@@ -1,0 +1,43 @@
+# AppProject for platform-level concerns: the root app, addons, and ApplicationSets.
+# Tightly scoped sources/destinations enforce that only this repo can deploy
+# cluster-wide platform components.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  description: Platform addons, root app-of-apps, and ApplicationSets.
+  sourceRepos:
+    - https://github.com/Muhammad-Imad/argocd-gitops-platform.git
+    - https://kubernetes.github.io/ingress-nginx
+    - https://charts.jetstack.io
+    - https://prometheus-community.github.io/helm-charts
+    - https://charts.external-secrets.io
+  destinations:
+    - server: "*"
+      namespace: "*"
+  # Platform addons need cluster-scoped resources (CRDs, ClusterRoles, etc.).
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"
+  orphanedResources:
+    warn: true
+  roles:
+    - name: platform-admin
+      description: Full control over platform Applications.
+      policies:
+        - p, proj:platform:platform-admin, applications, *, platform/*, allow
+      groups:
+        - acme:platform-admins
+    - name: platform-readonly
+      description: Read-only view of platform Applications.
+      policies:
+        - p, proj:platform:platform-readonly, applications, get, platform/*, allow
+      groups:
+        - acme:platform-readonly

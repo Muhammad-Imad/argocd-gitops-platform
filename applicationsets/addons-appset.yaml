@@ -1,0 +1,120 @@
+# ApplicationSet that fans every platform addon out across every registered
+# cluster using a matrix generator:
+#
+#   (clusters)  x  (addons)  =  one Application per (cluster, addon)
+#
+# The cluster generator discovers clusters by their Argo CD cluster-secret
+# labels, so registering a new cluster automatically rolls out the full addon
+# stack to it. The list generator carries each addon's upstream chart
+# coordinates; the per-cluster values overlay lives in git under
+# addons/<addon>/values/<cluster>.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: addons
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - matrix:
+        generators:
+          # 1) Every cluster registered with this Argo CD that opted into addons.
+          - clusters:
+              selector:
+                matchLabels:
+                  addons: enabled
+          # 2) Every platform addon, with its upstream chart coordinates.
+          - list:
+              elements:
+                - addon: ingress-nginx
+                  namespace: ingress-nginx
+                  chartRepo: https://kubernetes.github.io/ingress-nginx
+                  chart: ingress-nginx
+                  chartVersion: 4.11.3
+                  syncWave: "-3"
+                - addon: cert-manager
+                  namespace: cert-manager
+                  chartRepo: https://charts.jetstack.io
+                  chart: cert-manager
+                  chartVersion: v1.16.1
+                  syncWave: "-3"
+                - addon: external-secrets
+                  namespace: external-secrets
+                  chartRepo: https://charts.external-secrets.io
+                  chart: external-secrets
+                  chartVersion: 0.10.4
+                  syncWave: "-3"
+                - addon: metrics-server
+                  namespace: kube-system
+                  chartRepo: https://kubernetes-sigs.github.io/metrics-server
+                  chart: metrics-server
+                  chartVersion: 3.12.2
+                  syncWave: "-3"
+                - addon: kube-prometheus-stack
+                  namespace: monitoring
+                  chartRepo: https://prometheus-community.github.io/helm-charts
+                  chart: kube-prometheus-stack
+                  chartVersion: 65.5.1
+                  syncWave: "-1"
+  template:
+    metadata:
+      name: "{{.name}}-{{.addon}}"
+      labels:
+        app.kubernetes.io/managed-by: applicationset
+        addon: "{{.addon}}"
+        cluster: "{{.name}}"
+      annotations:
+        argocd.argoproj.io/sync-wave: "{{.syncWave}}"
+    spec:
+      project: platform
+      # Multi-source: pull the chart from its upstream repo while sourcing the
+      # value overlays from this git repo (the "$values" reference).
+      sources:
+        - repoURL: "{{.chartRepo}}"
+          chart: "{{.chart}}"
+          targetRevision: "{{.chartVersion}}"
+          helm:
+            releaseName: "{{.addon}}"
+            valueFiles:
+              - "$values/addons/{{.addon}}/values/common.yaml"
+              - "$values/addons/{{.addon}}/values/{{.name}}.yaml"
+            ignoreMissingValueFiles: true
+        - repoURL: https://github.com/Muhammad-Imad/argocd-gitops-platform.git
+          targetRevision: main
+          ref: values
+      destination:
+        server: "{{.server}}"
+        namespace: "{{.namespace}}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 5s
+            factor: 2
+            maxDuration: 3m
+  # Roll changes out one environment at a time, prod last, so a bad addon change
+  # is caught in dev/stg before it reaches production.
+  strategy:
+    type: RollingSync
+    rollingSync:
+      steps:
+        - matchExpressions:
+            - key: cluster
+              operator: In
+              values: [dev-eu]
+        - matchExpressions:
+            - key: cluster
+              operator: In
+              values: [stg-eu]
+        - matchExpressions:
+            - key: cluster
+              operator: In
+              values: [prod-eu]

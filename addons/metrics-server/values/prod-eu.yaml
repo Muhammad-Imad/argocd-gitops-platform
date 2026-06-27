@@ -1,0 +1,5 @@
+# prod-eu overlay for metrics-server.
+replicas: 2
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1

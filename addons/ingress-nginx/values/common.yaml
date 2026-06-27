@@ -1,0 +1,28 @@
+# Common defaults for ingress-nginx across all clusters.
+# Per-cluster overlays (dev-eu.yaml, stg-eu.yaml, prod-eu.yaml) override these.
+controller:
+  replicaCount: 2
+  ingressClassResource:
+    name: nginx
+    default: true
+  config:
+    use-forwarded-headers: "true"
+    enable-real-ip: "true"
+    proxy-body-size: "16m"
+  metrics:
+    enabled: true
+    serviceMonitor:
+      enabled: true
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 512Mi
+  admissionWebhooks:
+    enabled: true
+  service:
+    type: LoadBalancer
+    annotations:
+      service.beta.kubernetes.io/aws-load-balancer-type: external
+      service.beta.kubernetes.io/aws-load-balancer-scheme: internet-facing

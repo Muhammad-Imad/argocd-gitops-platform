@@ -1,0 +1,26 @@
+# dev-eu overlay for kube-prometheus-stack — short retention, no HA.
+alertmanager:
+  alertmanagerSpec:
+    replicas: 1
+prometheus:
+  prometheusSpec:
+    replicas: 1
+    retention: 3d
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          resources:
+            requests:
+              storage: 10Gi
+grafana:
+  ingress:
+    hosts:
+      - grafana.dev-eu.example.com
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.dev-eu.example.com

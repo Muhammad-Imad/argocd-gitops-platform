@@ -1,0 +1,17 @@
+# Common defaults for external-secrets across all clusters.
+installCRDs: true
+replicaCount: 2
+webhook:
+  replicaCount: 2
+certController:
+  replicaCount: 2
+serviceMonitor:
+  enabled: true
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+# The controller's IAM identity is bound via IRSA / Workload Identity per cluster;
+# see the per-cluster overlay for the serviceAccount annotation.

@@ -1,0 +1,84 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  yamllint:
+    name: yamllint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run yamllint
+        uses: ibiqlik/action-yamllint@v3
+        with:
+          config_file: .yamllint.yaml
+          strict: true
+
+  helm-lint:
+    name: helm lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - name: Lint sample-api chart
+        run: helm lint workloads/sample-api/chart
+      - name: Template sample-api chart (render check)
+        run: helm template sample-api workloads/sample-api/chart > /dev/null
+
+  kustomize-build:
+    name: kustomize build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        overlay: [dev, stg, prod]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+      - name: Build ${{ matrix.overlay }} overlay
+        run: kustomize build "workloads/sample-api/kustomize/overlays/${{ matrix.overlay }}" > /dev/null
+
+  kubeconform:
+    name: kubeconform
+    runs-on: ubuntu-latest
+    needs: [helm-lint, kustomize-build]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.16.2
+      - name: Install kustomize
+        run: |
+          curl -s "https://raw.githubusercontent.com/kubernetes-sigs/kustomize/master/hack/install_kustomize.sh" | bash
+          sudo mv kustomize /usr/local/bin/
+      - name: Install kubeconform
+        run: |
+          curl -sSL -o kubeconform.tar.gz \
+            https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          tar xzf kubeconform.tar.gz
+          sudo mv kubeconform /usr/local/bin/
+      # Validate rendered Helm output. CRDs (ArgoCD, ExternalSecrets, cert-manager,
+      # monitoring) are skipped since their schemas live outside the k8s catalog.
+      - name: Validate sample-api Helm output
+        run: |
+          helm template sample-api workloads/sample-api/chart \
+            | kubeconform -strict -summary -ignore-missing-schemas \
+                -schema-location default \
+                -skip ExternalSecret
+      - name: Validate Kustomize overlays
+        run: |
+          for overlay in dev stg prod; do
+            echo "== $overlay =="
+            kustomize build "workloads/sample-api/kustomize/overlays/$overlay" \
+              | kubeconform -strict -summary -ignore-missing-schemas \
+                  -schema-location default \
+                  -skip ExternalSecret
+          done

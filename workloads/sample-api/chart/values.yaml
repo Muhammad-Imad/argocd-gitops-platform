@@ -1,0 +1,86 @@
+# Default values for sample-api. Environment overlays override replicaCount,
+# image.tag, resources, ingress host, and HPA bounds.
+replicaCount: 2
+
+image:
+  repository: ghcr.io/acme/sample-api
+  pullPolicy: IfNotPresent
+  tag: "1.0.0"
+
+imagePullSecrets: []
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+
+containerPort: 8080
+
+env:
+  - name: LOG_LEVEL
+    value: info
+
+# Reference a secret materialised by External Secrets rather than inlining values.
+envFrom:
+  - secretRef:
+      name: sample-api-secrets
+      optional: true
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+  host: sample-api.example.com
+  tlsSecretName: sample-api-tls
+
+# Pull DB connection info etc. from the platform secret store.
+externalSecret:
+  enabled: true
+  secretStoreRef: platform-store
+  refreshInterval: 1h
+  data:
+    - secretKey: DATABASE_URL
+      remoteKey: sample-api/database-url
+    - secretKey: API_KEY
+      remoteKey: sample-api/api-key
+
+probes:
+  liveness:
+    path: /healthz
+  readiness:
+    path: /readyz
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 10001
+  fsGroup: 10001
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

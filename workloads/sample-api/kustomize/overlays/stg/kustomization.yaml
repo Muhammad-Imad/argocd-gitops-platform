@@ -1,0 +1,34 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: sample-api
+
+resources:
+  - ../../base
+  - hpa.yaml
+
+# env label is metadata-only — must NOT enter the immutable pod selector.
+labels:
+  - pairs:
+      env: stg
+    includeSelectors: false
+
+images:
+  - name: ghcr.io/acme/sample-api
+    newTag: "1.0.0-rc"
+
+replicas:
+  - name: sample-api
+    count: 2
+
+patches:
+  - target:
+      kind: Ingress
+      name: sample-api
+    patch: |
+      - op: replace
+        path: /spec/rules/0/host
+        value: sample-api.stg-eu.example.com
+      - op: replace
+        path: /spec/tls/0/hosts/0
+        value: sample-api.stg-eu.example.com

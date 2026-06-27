@@ -1,0 +1,12 @@
+# stg-eu overlay for kube-prometheus-stack.
+prometheus:
+  prometheusSpec:
+    retention: 7d
+grafana:
+  ingress:
+    hosts:
+      - grafana.stg-eu.example.com
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.stg-eu.example.com

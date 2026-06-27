@@ -1,0 +1,29 @@
+# Argo CD cluster registration for dev-eu.
+#
+# PLACEHOLDER ONLY — contains no real credentials. The `config` bearerToken and
+# CA below are dummy values; in a real environment this secret is created by
+# `argocd cluster add` or has its data injected via External Secrets /
+# SealedSecrets. Committed here to document the expected labels and shape.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: dev-eu
+  namespace: argocd
+  labels:
+    argocd.argoproj.io/secret-type: cluster
+    env: dev
+    region: eu-west-1
+    addons: enabled
+    workloads: enabled
+type: Opaque
+stringData:
+  name: dev-eu
+  server: https://dev-eu.example.com
+  config: |
+    {
+      "bearerToken": "PLACEHOLDER_DO_NOT_COMMIT_REAL_TOKEN",
+      "tlsClientConfig": {
+        "insecure": false,
+        "caData": "PLACEHOLDER_BASE64_CA"
+      }
+    }

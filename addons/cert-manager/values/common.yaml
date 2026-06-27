@@ -1,0 +1,21 @@
+# Common defaults for cert-manager across all clusters.
+crds:
+  enabled: true
+  keep: true
+replicaCount: 2
+prometheus:
+  enabled: true
+  servicemonitor:
+    enabled: true
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+webhook:
+  replicaCount: 2
+cainjector:
+  replicaCount: 2
+# ClusterIssuers are managed separately (see addons/cert-manager/clusterissuers.yaml)
+# and reference ACME accounts whose keys are provisioned via External Secrets.
