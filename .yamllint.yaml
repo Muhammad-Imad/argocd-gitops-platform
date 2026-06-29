@@ -14,8 +14,8 @@ rules:
   line-length:
     max: 160
     level: warning
-  document-start:
-    present: false
+  # Allow (but don't require) "---" — multi-document manifests need it.
+  document-start: disable
   comments:
     min-spaces-from-content: 1
   comments-indentation: disable
